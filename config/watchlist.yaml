@@ -1,0 +1,136 @@
+benchmark: SPY
+sector_etfs:
+- QQQ
+- SMH
+- XLK
+- XLY
+watchlist:
+- ticker: NVDA
+  name: NVIDIA
+  sector: Semiconductors / AI
+  aliases:
+  - Nvidia
+  - NVDA
+  - Jensen Huang
+  - Blackwell
+  - Hopper
+  - CUDA
+  - Rubin
+  competitors:
+  - AMD
+  - INTC
+  - AVGO
+  - TSM
+  thesis: AI算力基础设施核心龙头，关注数据中心营收增速、毛利率维持及下一代GPU产能爬坡。
+- ticker: AAPL
+  name: Apple
+  sector: Consumer Tech
+  aliases:
+  - Apple
+  - AAPL
+  - Tim Cook
+  - iPhone
+  - Apple Intelligence
+  - App Store
+  competitors:
+  - MSFT
+  - GOOGL
+  - META
+  thesis: 消费电子生态与现金流之王，关注服务业务增速、端侧AI换机周期及大中华区出货趋势。
+- ticker: MSFT
+  name: Microsoft
+  sector: Cloud / Enterprise AI
+  aliases:
+  - Microsoft
+  - MSFT
+  - Satya Nadella
+  - Azure
+  - Copilot
+  - OpenAI
+  competitors:
+  - AMZN
+  - GOOGL
+  - ORCL
+  thesis: 企业级云与AI商业化龙头，关注Azure AI贡献增速、资本开支ROI与Copilot渗透率。
+- ticker: TSLA
+  name: Tesla
+  sector: EV / Robotics / AI
+  aliases:
+  - Tesla
+  - TSLA
+  - Elon Musk
+  - FSD
+  - Robotaxi
+  - Cybercab
+  - Optimus
+  - Megapack
+  competitors:
+  - BYD
+  - RIVN
+  - WAYMO
+  thesis: 高波动事件驱动+长期AI机器人期权，关注汽车毛利率拐点、储能放量及FSD/Robotaxi落地节点。
+- ticker: META
+  name: Meta Platforms
+  sector: Digital Ads / AI
+  aliases:
+  - Meta
+  - META
+  - Mark Zuckerberg
+  - Instagram
+  - WhatsApp
+  - Llama
+  - Reality Labs
+  competitors:
+  - GOOGL
+  - SNAP
+  - TTD
+  thesis: AI驱动广告效率提升的现金牛，关注广告展示/单价增速、AI CapEx指引与开源模型生态。
+- ticker: ORCL
+  name: Oracle Corporation
+  sector: Cloud / Enterprise Software
+  aliases:
+  - Oracle
+  - ORCL
+  - Larry Ellison
+  - OCI
+  - Oracle Cloud
+  - Stargate
+  competitors:
+  - MSFT
+  - AMZN
+  - GOOGL
+  thesis: AI算力云基础设施(OCI)与企业数据库龙头，关注RPO剩余履约义务增速、OCI云收入爆发与AI数据中心资本开支。
+- ticker: ANT
+  name: Anthropic, PBC
+  sector: AI / Foundation Models
+  aliases:
+  - ANT
+  - Anthropic
+  - Claude
+  - Claude Code
+  - Dario Amodei
+  competitors:
+  - MSFT
+  - GOOGL
+  - META
+  thesis: 前沿基础模型与企业级Agentic AI核心龙头，关注Claude API/Claude Code ARR增速、毛利率改善及大客户算力合作。
+quant_params:
+  lookback_days: 365
+  ema_fast: 20
+  ema_mid: 50
+  ema_slow: 200
+  rsi_period: 14
+  atr_period: 14
+  atr_stop_multiplier: 2.0
+  atr_target_multiplier: 3.0
+  rsi_oversold: 35
+  rsi_overbought: 72
+global_rss_feeds:
+- name: CNBC Top News
+  url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114
+- name: CNBC Tech
+  url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910
+- name: MarketWatch Top Stories
+  url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+- name: CNBC Finance
+  url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664

@@ -1,0 +1,25 @@
+# Secrets & Environment (NEVER commit API keys!)
+.env
+.streamlit/secrets.toml
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Local databases & runtime caches
+data/
+vault/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
