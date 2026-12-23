@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import duckdb
 import pandas as pd
 
-from src.config import DATA_DIR, ensure_directories
+from src.config import CLOUD_CACHE_DIR, DATA_DIR, ensure_directories
 
 DUCKDB_PATH = DATA_DIR / "market.duckdb"
 SQLITE_PATH = DATA_DIR / "intel.db"
+LOCAL_META_PATH = DATA_DIR / "meta.json"
+CLOUD_META_PATH = CLOUD_CACHE_DIR / "meta.json"
 
 
 class IntelDatabase:
@@ -25,8 +28,94 @@ class IntelDatabase:
         ensure_directories()
         self.duckdb_path = duckdb_path
         self.sqlite_path = sqlite_path
+        self._sync_from_cloud_cache_if_newer()
         self._init_duckdb()
         self._init_sqlite()
+
+    def _sync_from_cloud_cache_if_newer(self) -> None:
+        """If GitHub Actions updated cloud_cache/ with newer data, hydrate local data/ automatically."""
+        if self.sqlite_path != SQLITE_PATH or not CLOUD_META_PATH.exists():
+            return
+        try:
+            cloud_meta = json.loads(CLOUD_META_PATH.read_text(encoding="utf-8"))
+            cloud_ts = str(cloud_meta.get("synced_at", ""))
+            if not cloud_ts:
+                return
+
+            local_ts = ""
+            if LOCAL_META_PATH.exists():
+                try:
+                    local_meta = json.loads(LOCAL_META_PATH.read_text(encoding="utf-8"))
+                    local_ts = str(local_meta.get("synced_at", ""))
+                except Exception:
+                    local_ts = ""
+
+            need_sync = (not self.sqlite_path.exists()) or (not self.duckdb_path.exists()) or (cloud_ts > local_ts)
+            if not need_sync:
+                return
+
+            cloud_sql = CLOUD_CACHE_DIR / "intel.db"
+            if cloud_sql.exists():
+                shutil.copy2(cloud_sql, self.sqlite_path)
+
+            ohlcv_pq = CLOUD_CACHE_DIR / "ohlcv.parquet"
+            fund_pq = CLOUD_CACHE_DIR / "fundamentals.parquet"
+            if ohlcv_pq.exists() or fund_pq.exists():
+                self._init_duckdb()
+                with self._get_duck() as con:
+                    if ohlcv_pq.exists():
+                        con.execute("DELETE FROM ohlcv")
+                        con.execute(
+                            "INSERT INTO ohlcv SELECT * FROM read_parquet(?)",
+                            [str(ohlcv_pq)],
+                        )
+                    if fund_pq.exists():
+                        con.execute("DELETE FROM fundamentals_snapshot")
+                        con.execute(
+                            "INSERT INTO fundamentals_snapshot SELECT * FROM read_parquet(?)",
+                            [str(fund_pq)],
+                        )
+
+            LOCAL_META_PATH.write_text(json.dumps(cloud_meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            # Never block startup if cloud cache sync encounters an issue
+            pass
+
+    def mark_local_updated(self, tickers: list[str] | None = None) -> dict[str, Any]:
+        meta = {
+            "synced_at": datetime.now(timezone.utc).isoformat(),
+            "tickers": tickers or [],
+        }
+        LOCAL_META_PATH.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        return meta
+
+    def export_cloud_cache(self, tickers: list[str] | None = None, keep_event_days: int = 30) -> dict[str, Any]:
+        """Prune old events and export lightweight Parquet + SQLite snapshot to cloud_cache/ for GitHub Actions."""
+        CLOUD_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=keep_event_days)).isoformat()
+        with self._get_sql() as con:
+            con.execute("DELETE FROM events WHERE published_at < ?", (cutoff,))
+        con_vac = sqlite3.connect(str(self.sqlite_path), isolation_level=None, timeout=30)
+        try:
+            con_vac.execute("VACUUM")
+        finally:
+            con_vac.close()
+
+        shutil.copy2(self.sqlite_path, CLOUD_CACHE_DIR / "intel.db")
+
+        ohlcv_pq = CLOUD_CACHE_DIR / "ohlcv.parquet"
+        fund_pq = CLOUD_CACHE_DIR / "fundamentals.parquet"
+        with self._get_duck() as con:
+            con.execute(
+                f"COPY (SELECT * FROM ohlcv ORDER BY ticker, date) TO '{ohlcv_pq.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD)"
+            )
+            con.execute(
+                f"COPY (SELECT * FROM fundamentals_snapshot ORDER BY ticker) TO '{fund_pq.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD)"
+            )
+
+        meta = self.mark_local_updated(tickers=tickers)
+        CLOUD_META_PATH.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        return meta
 
     def _get_duck(self) -> duckdb.DuckDBPyConnection:
         return duckdb.connect(str(self.duckdb_path))

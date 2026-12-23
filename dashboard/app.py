@@ -264,6 +264,7 @@ def main() -> None:
         st.title("📡 美股本地情报终端")
         st.caption(f"美东时间: `{now_et.strftime('%Y-%m-%d %H:%M ET')}`")
         st.markdown(f"**市场状态**: {_market_session_status(now_et)}")
+        st.caption("🤖 云端自动刷新: 工作日 08:30 / 12:30 / 16:45 ET (GitHub Actions)")
 
         if analyzer.has_api_key:
             st.success(f"Gemini API 已连接 (`{cfg.gemini_fast_model}`)")

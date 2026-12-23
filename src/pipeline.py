@@ -32,7 +32,7 @@ logging.basicConfig(
 console = Console()
 
 
-def run_pipeline(mode: str = "full") -> dict[str, Any]:
+def run_pipeline(mode: str = "full", export_cache: bool = False) -> dict[str, Any]:
     """Execute data collection, enrichment, and 3-engine fusion.
 
     mode:
@@ -69,6 +69,10 @@ def run_pipeline(mode: str = "full") -> dict[str, Any]:
             f"news_new={result.get('news', {}).get('inserted_new', 0)}"
         )
         db.log_run(mode=mode, status="success", summary=summary)
+        db.mark_local_updated(tickers=cfg.tickers)
+        if export_cache:
+            console.print("[bold cyan]5/5[/] 正在导出轻量 Parquet + SQLite 快照到 cloud_cache/ ...")
+            db.export_cloud_cache(tickers=cfg.tickers)
         result["summary"] = summary
         _print_summary_table(snapshots)
         return result
@@ -112,8 +116,13 @@ def main() -> None:
         default="full",
         help="Pipeline execution mode",
     )
+    parser.add_argument(
+        "--export-cache",
+        action="store_true",
+        help="Export lightweight snapshot to cloud_cache/ for cloud dashboard auto-sync",
+    )
     args = parser.parse_args()
-    run_pipeline(mode=args.mode)
+    run_pipeline(mode=args.mode, export_cache=args.export_cache)
 
 
 if __name__ == "__main__":

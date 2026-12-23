@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = PROJECT_ROOT / "config"
 DATA_DIR = PROJECT_ROOT / "data"
+CLOUD_CACHE_DIR = PROJECT_ROOT / "cloud_cache"
 VAULT_DIR = PROJECT_ROOT / "vault"
 TICKERS_VAULT_DIR = VAULT_DIR / "tickers"
 BRIEFINGS_VAULT_DIR = VAULT_DIR / "briefings"
